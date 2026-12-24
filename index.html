@@ -41,7 +41,10 @@ async function go(){show('게임을 여는 중이에요…',false);$('re').hidde
 $('re').onclick=()=>{sessionStorage.removeItem('olaTry');location.replace('./');};
 (async()=>{
   if(!('serviceWorker' in navigator)||!window.crypto||!crypto.subtle||!window.caches){show('이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.',false);$('re').hidden=true;return;}
-  try{await navigator.serviceWorker.register('sw.js');}catch(e){show('이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.',false);$('re').hidden=true;return;}
+  // 깔린 앱도 켤 때마다 새 풀개(sw.js)로 바꾼 뒤 엶(길어도 4초만 기다림, 인터넷이 없으면 그냥 넘어감)
+  const fresh=async()=>{const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});try{await r.update();}catch(e){}
+    const w=r.installing||r.waiting;if(w&&w.state!=='activated')await new Promise(ok=>w.addEventListener('statechange',()=>{if(w.state==='activated'||w.state==='redundant')ok();}));};
+  try{await Promise.race([fresh(),new Promise(r=>setTimeout(r,4000))]);}catch(e){show('이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.',false);$('re').hidden=true;return;}
   try{L=await (await fetch('lock.json',{cache:'no-store'})).json();}catch(e){show('인터넷이 끊겼어요.',false);return;}
   const again=location.search.includes('again');
   const raw=await saved();
