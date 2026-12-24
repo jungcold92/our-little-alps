@@ -38,7 +38,7 @@ async function go(k){const reg=await navigator.serviceWorker.ready;(reg.active||
   await new Promise(r=>setTimeout(r,60));location.replace('g/index.html');}
 (async()=>{
   if(!('serviceWorker' in navigator)||!crypto.subtle){document.getElementById('box').hidden=false;document.getElementById('err').textContent='이 브라우저에서는 열 수 없어요. 크롬이나 사파리로 열어 주세요.';return;}
-  await navigator.serviceWorker.register('sw.js');
+  try{await navigator.serviceWorker.register('sw.js');}catch(e){document.getElementById('box').hidden=false;document.getElementById('f').hidden=true;document.getElementById('err').textContent='이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.';return;}
   L=await (await fetch('lock.json',{cache:'no-store'})).json();
   const again=location.search.includes('again');
   const k=await get('key');
