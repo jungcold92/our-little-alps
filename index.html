@@ -21,32 +21,36 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #5a3a28}
 <div class="box" id="box" hidden>
 <h1>Our Little Alps</h1><p>암호를 넣어 주세요. 처음 한 번만 넣으면 돼요.</p>
 <form id="f"><input id="pw" type="password" autocomplete="current-password" inputmode="text" aria-label="암호"><button>들어가기</button></form>
-<div class="err" id="err"></div></div>
+<div class="err" id="err"></div><button id="re" type="button" hidden>다시 열기</button></div>
 <script>
-const DB='ola-lock';
-const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
-const put=async(k,v)=>{const d=await idb();await new Promise(ok=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=ok;});};
-const get=async k=>{const d=await idb();return new Promise(ok=>{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null);});};
 const hex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
-let L=null;
-async function tryKey(k){const c=hex(L.check);try{const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(0,12)},k,c.slice(12));return new TextDecoder().decode(p)==='ola-ok';}catch(e){return false;}}
+const $=i=>document.getElementById(i);let L=null;
+const show=(t,form)=>{$('box').hidden=false;$('f').hidden=!form;$('err').textContent=t||'';$('re').hidden=!!form||!t;};
+async function keyOf(raw){return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);}
+async function ok(raw){const c=hex(L.check);try{const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(0,12)},await keyOf(raw),c.slice(12));return new TextDecoder().decode(p)==='ola-ok';}catch(e){return false;}}
 async function unwrap(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   const wk=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hex(L.salt),iterations:L.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  const w=hex(L.wrap);let raw;try{raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:w.slice(0,12)},wk,w.slice(12));}catch(e){return null;}
-  return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);}
-async function go(k){const reg=await navigator.serviceWorker.ready;(reg.active||navigator.serviceWorker.controller).postMessage({key:k});
-  await new Promise(r=>setTimeout(r,60));location.replace('g/index.html');}
+  const w=hex(L.wrap);try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:w.slice(0,12)},wk,w.slice(12)));}catch(e){return null;}}
+async function saved(){try{const c=await caches.open('ola-k'),r=await c.match('__k');return r?new Uint8Array(await r.arrayBuffer()):null;}catch(e){return null;}}
+async function go(){show('게임을 여는 중이에요…',false);$('re').hidden=true;
+  const reg=await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(()=>r(null),15000))]);
+  if(!reg){show('열지 못했어요. 다시 열기를 눌러 주세요.',false);return;}
+  const now=Date.now(),T=JSON.parse(sessionStorage.getItem('olaTry')||'[]').filter(t=>now-t<20000);
+  if(T.length>=3){sessionStorage.removeItem('olaTry');show('여러 번 열어 봤는데 안 됐어요. 다시 열기를 눌러 주세요.',false);return;}
+  T.push(now);sessionStorage.setItem('olaTry',JSON.stringify(T));location.replace('g/index.html');}
+$('re').onclick=()=>{sessionStorage.removeItem('olaTry');location.replace('./');};
 (async()=>{
-  if(!('serviceWorker' in navigator)||!crypto.subtle){document.getElementById('box').hidden=false;document.getElementById('err').textContent='이 브라우저에서는 열 수 없어요. 크롬이나 사파리로 열어 주세요.';return;}
-  try{await navigator.serviceWorker.register('sw.js');}catch(e){document.getElementById('box').hidden=false;document.getElementById('f').hidden=true;document.getElementById('err').textContent='이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.';return;}
-  L=await (await fetch('lock.json',{cache:'no-store'})).json();
+  if(!('serviceWorker' in navigator)||!window.crypto||!crypto.subtle||!window.caches){show('이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.',false);$('re').hidden=true;return;}
+  try{await navigator.serviceWorker.register('sw.js');}catch(e){show('이 창에서는 열 수 없어요. 폰의 크롬이나 사파리로 열어 주세요.',false);$('re').hidden=true;return;}
+  try{L=await (await fetch('lock.json',{cache:'no-store'})).json();}catch(e){show('인터넷이 끊겼어요.',false);return;}
   const again=location.search.includes('again');
-  const k=await get('key');
-  if(k&&!again&&await tryKey(k)){go(k);return;}
-  document.getElementById('box').hidden=false;document.getElementById('pw').focus();
-  document.getElementById('f').onsubmit=async e=>{e.preventDefault();const er=document.getElementById('err');er.textContent='여는 중…';
-    const key=await unwrap(document.getElementById('pw').value.trim());
-    if(!key||!await tryKey(key)){er.textContent='암호가 달라요. 다시 넣어 주세요.';return;}
-    await put('key',key);go(key);};
+  const raw=await saved();
+  if(raw&&!again&&await ok(raw)){go();return;}
+  sessionStorage.removeItem('olaTry');show('',true);$('pw').focus();
+  $('f').onsubmit=async e=>{e.preventDefault();$('err').textContent='여는 중…';
+    const r=await unwrap($('pw').value.trim());
+    if(!r||!await ok(r)){$('err').textContent='암호가 달라요. 다시 넣어 주세요.';return;}
+    try{const c=await caches.open('ola-k');await c.put('__k',new Response(r));}catch(err){$('err').textContent='이 기기에 열쇠를 둘 수 없어요: '+err.message;return;}
+    go();};
 })();
 </script></body></html>
