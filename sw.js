@@ -11,7 +11,9 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url),base=new URL(se
   e.respondWith((async()=>{const k=await getKey(),nav=e.request.mode==='navigate';
     if(!k)return nav?page('열쇠를 못 받았어요.'):new Response('',{status:403});
     let rel=u.pathname.slice(base.pathname.length+2);if(!rel||rel.endsWith('/'))rel+='index.html';
-    let r;try{r=await fetch(base.href+'e/'+rel,{cache:'no-cache'});}catch(err){return nav?page('인터넷이 끊겼어요.'):new Response('',{status:504});}
+    // 큰 그림 묶음이 중간에 끊기면 잠깐 쉬었다 다시 받음(모두 네 번). 몸통까지 다 받아야 성공으로 봄
+    let r,buf;for(const ms of[0,500,1500,4000]){if(ms)await new Promise(f=>setTimeout(f,ms));r=null;try{const q=await fetch(base.href+'e/'+rel,{cache:'no-cache'});buf=q.ok?await q.arrayBuffer():null;r=q;}catch(err){}if(r&&(r.ok||r.status===403))break;if(nav&&ms>=1500)break;}
+    if(!r)return nav?page('인터넷이 끊겼어요.'):new Response('',{status:504});
     if(!r.ok)return nav?page('파일을 못 받았어요('+r.status+').'):new Response('',{status:r.status});
-    const b=new Uint8Array(await r.arrayBuffer());let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));}catch(err){KEY=null;return nav?page('암호가 바뀌었어요. 다시 넣어 주세요.'):new Response('',{status:403});}
+    const b=new Uint8Array(buf);let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));}catch(err){KEY=null;return nav?page('암호가 바뀌었어요. 다시 넣어 주세요.'):new Response('',{status:403});}
     const ext=rel.split('.').pop().toLowerCase();return new Response(p,{status:200,headers:{'Content-Type':TYPE[ext]||'application/octet-stream','Content-Length':String(p.byteLength),'Cache-Control':'no-store'}});})());});
