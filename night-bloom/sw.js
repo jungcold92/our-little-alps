@@ -1,11 +1,17 @@
 // 잠긴 파일(e/)을 이 기기의 열쇠로 풀어 게임에 건넨다. 한 번 받은 것은 폰에 잠긴 채 두고 쓴다.
-const V='bloom-081d725ee1', FILES={"index.audio.position.worklet.js": "cbe6af388e40b8f0.bin", "index.audio.worklet.js": "91b8b3a47a5fd0ee.bin", "index.js": "9cbed609f812ce07.bin", "index.pck": "ede04641d287a8d2.bin", "index.wasm": "39beed53caa46dfe.bin"};
+const V='bloom-7130af225c', FILES={"index.audio.position.worklet.js": "cbe6af388e40b8f0.bin", "index.audio.worklet.js": "91b8b3a47a5fd0ee.bin", "index.js": "9cbed609f812ce07.bin", "index.pck": "6b91ad6a17beb78d.bin", "index.wasm": "39beed53caa46dfe.bin", "m_day0.mp3": "d37928db815a412d.bin", "m_day1.mp3": "62fa5318144bf352.bin", "m_day2.mp3": "aaab2279b5b84706.bin", "m_day3.mp3": "02983e79c633c32c.bin", "m_day4.mp3": "1200634758491979.bin", "m_fight.mp3": "a44163aff45a31e5.bin", "m_legend.mp3": "fd7f92871c9c0589.bin", "m_night.mp3": "f93e34e850c54d96.bin"};
 let KEY=null;
 async function key(){if(KEY)return KEY;const c=await caches.open('ola-k'),r=await c.match('__k');if(!r)return null;KEY=await crypto.subtle.importKey('raw',await r.arrayBuffer(),{name:'AES-GCM'},false,['decrypt']);return KEY}
 self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('bloom-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+// 새 판이 와도 안 바뀐 파일은 다시 받지 않고 옛 판 것을 옮겨 쓴다
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const x=await caches.open(V),keep=new Set(Object.values(FILES));
+ for(const n of await caches.keys()) if(n.startsWith('bloom-')&&n!==V){try{const o=await caches.open(n);
+  for(const q of await o.keys()){const f=q.url.split('/').pop();if(keep.has(f)&&!await x.match(q.url)){const r=await o.match(q);if(r)await x.put(q.url,r)}}}catch(_){}
+  await caches.delete(n)}
+ await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data&&e.data.forget)KEY=null});
-const TYPE={js:'text/javascript; charset=utf-8',wasm:'application/wasm',pck:'application/octet-stream'};
+const TYPE={js:'text/javascript; charset=utf-8',wasm:'application/wasm',pck:'application/octet-stream',mp3:'audio/mpeg'};
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url),base=new URL(self.registration.scope);
  if(e.request.method!=='GET'||u.origin!==base.origin||!u.pathname.startsWith(base.pathname)) return;

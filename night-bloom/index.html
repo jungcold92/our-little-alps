@@ -38,15 +38,17 @@ async function unwrap(pw){const b=await crypto.subtle.importKey('raw',new TextEn
  k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hex(L.salt),iterations:L.iter,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']),w=hex(L.wrap);
  try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:w.slice(0,12)},k,w.slice(12)))}catch(e){return null}}
 async function worker(){const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+ // 새 판이 있으면 이번에 켤 때 바로 새 판으로(안 기다리면 한 번은 옛 판이 켜짐)
+ await Promise.race([r.update().catch(()=>{}),new Promise(f=>setTimeout(f,8000))]);
  const w=r.installing||r.waiting;if(w&&w.state!=='activated')await new Promise(f=>w.addEventListener('statechange',()=>{if(/activated|redundant/.test(w.state))f()}));
  await navigator.serviceWorker.ready;
  if(!navigator.serviceWorker.controller)await Promise.race([new Promise(f=>navigator.serviceWorker.addEventListener('controllerchange',f,{once:true})),new Promise((_,n)=>setTimeout(()=>n(Error('준비가 늦어요')),15000))])}
 const stop=e=>{console.error(e);say('불러오다 멈췄어요. 앱을 껐다가 다시 켜 주세요.\n'+(e&&e.message||e))};
 async function play(){
  document.body.classList.add('on');$('f').hidden=true;say('불러오는 중');
- await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=081d725ee1';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
+ await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=7130af225c';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
  if(Engine.getMissingFeatures({threads:false}).length){say('이 브라우저에서는 열 수 없어요.\n폰의 사파리나 크롬으로 열어 주세요.');return}
- const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=081d725ee1',fileSizes:{"index.pck?v=081d725ee1": 25799436, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
+ const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=7130af225c',fileSizes:{"index.pck?v=7130af225c": 12827952, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
  await engine.startGame({onProgress:(c,t)=>{if(t>0){bar.style.width=Math.min(100,c/t*100)+'%';if(c>=t)say('땅을 고르고 꽃을 심는 중')}}});
  $('load').remove()}
 (async()=>{
