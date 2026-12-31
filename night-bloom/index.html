@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>밤에 피는 별</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="밤에 피는 별">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1c1a33">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1c1a33;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}
+canvas{display:block;outline:none;touch-action:none}
+#load,#turn{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1c1a33;color:#f5e8c9;font:700 17px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center}
+#load img{width:104px;height:104px;border-radius:24px;margin-bottom:20px}
+#bar{width:220px;height:12px;border-radius:6px;background:#3a3560;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:6px;background:#f2ae3d}
+#say{margin-top:14px;font-size:14px;opacity:.85;padding:0 24px;white-space:pre-line}
+#turn{display:none;z-index:3}#turn b{display:block;width:44px;height:78px;border:4px solid #f5e8c9;border-radius:10px;margin-bottom:26px;animation:t 2.4s ease-in-out infinite}
+@keyframes t{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){.on #turn{display:flex}}
+#f{margin-top:18px}#f[hidden]{display:none}
+#f input{font-size:20px;width:200px;padding:10px;border:0;border-radius:12px;background:#f5e8c9;color:#2b2236;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}
+#f button{font:inherit;padding:11px 20px;margin-left:8px;border:0;border-radius:12px;background:#f2ae3d;color:#2b2236}
+</style></head><body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load"><img src="icon-192.png" alt=""><div id="bar"><i></i></div><div id="say">여는 중</div><form id="f" hidden><input id="pw" type="password" autocomplete="current-password" aria-label="암호"><button>들어가기</button></form></div>
+<div id="turn"><b></b>폰을 옆으로 돌려 주세요</div>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('say').textContent=t,bar=document.querySelector('#bar i');
+const hex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+const q=new URLSearchParams(location.search), args=q.has('touch')||q.has('go')?['--','--touch'].concat(q.has('go')?['--go='+q.get('go')]:[]):[];
+let L;
+async function ok(raw){try{const c=hex(L.check),k=await crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['decrypt']);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(0,12)},k,c.slice(12)))==='ola-ok'}catch(e){return false}}
+async function unwrap(pw){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),
+ k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:hex(L.salt),iterations:L.iter,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']),w=hex(L.wrap);
+ try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:w.slice(0,12)},k,w.slice(12)))}catch(e){return null}}
+async function worker(){const r=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+ const w=r.installing||r.waiting;if(w&&w.state!=='activated')await new Promise(f=>w.addEventListener('statechange',()=>{if(/activated|redundant/.test(w.state))f()}));
+ await navigator.serviceWorker.ready;
+ if(!navigator.serviceWorker.controller)await Promise.race([new Promise(f=>navigator.serviceWorker.addEventListener('controllerchange',f,{once:true})),new Promise((_,n)=>setTimeout(()=>n(Error('준비가 늦어요')),15000))])}
+const stop=e=>{console.error(e);say('불러오다 멈췄어요. 앱을 껐다가 다시 켜 주세요.\n'+(e&&e.message||e))};
+async function play(){
+ document.body.classList.add('on');$('f').hidden=true;say('불러오는 중');
+ await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=4cdf750c9d';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
+ if(Engine.getMissingFeatures({threads:false}).length){say('이 브라우저에서는 열 수 없어요.\n폰의 사파리나 크롬으로 열어 주세요.');return}
+ const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=4cdf750c9d',fileSizes:{"index.pck?v=4cdf750c9d": 6645800, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
+ await engine.startGame({onProgress:(c,t)=>{if(t>0){bar.style.width=Math.min(100,c/t*100)+'%';if(c>=t)say('땅을 고르고 꽃을 심는 중')}}});
+ $('load').remove()}
+(async()=>{
+ if(!navigator.serviceWorker||!window.crypto||!crypto.subtle||!window.caches||!window.DecompressionStream){say('이 창에서는 열 수 없어요.\n폰의 사파리나 크롬으로 열어 주세요.');return}
+ await worker();
+ L=await (await fetch('lock.json')).json();
+ const c=await caches.open('ola-k'),r=await c.match('__k');
+ if(r&&await ok(await r.arrayBuffer()))return play();
+ say('암호를 넣어 주세요. 처음 한 번만 넣으면 돼요.');$('f').hidden=false;
+ $('f').onsubmit=async e=>{e.preventDefault();say('여는 중');const k=await unwrap($('pw').value.trim());
+  if(!k||!await ok(k)){say('암호가 달라요. 다시 넣어 주세요.');return}
+  await c.put('__k',new Response(k));navigator.serviceWorker.controller.postMessage({forget:1});$('pw').blur();play().catch(stop)};
+})().catch(stop);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+</script></body></html>
