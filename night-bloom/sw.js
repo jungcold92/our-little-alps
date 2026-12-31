@@ -1,5 +1,5 @@
 // 잠긴 파일(e/)을 이 기기의 열쇠로 풀어 게임에 건넨다. 한 번 받은 것은 폰에 잠긴 채 두고 쓴다.
-const V='bloom-4cdf750c9d', FILES={"index.audio.position.worklet.js": "cbe6af388e40b8f0.bin", "index.audio.worklet.js": "91b8b3a47a5fd0ee.bin", "index.js": "9cbed609f812ce07.bin", "index.pck": "8d0a6da536e98fb5.bin", "index.wasm": "39beed53caa46dfe.bin"};
+const V='bloom-081d725ee1', FILES={"index.audio.position.worklet.js": "cbe6af388e40b8f0.bin", "index.audio.worklet.js": "91b8b3a47a5fd0ee.bin", "index.js": "9cbed609f812ce07.bin", "index.pck": "ede04641d287a8d2.bin", "index.wasm": "39beed53caa46dfe.bin"};
 let KEY=null;
 async function key(){if(KEY)return KEY;const c=await caches.open('ola-k'),r=await c.match('__k');if(!r)return null;KEY=await crypto.subtle.importKey('raw',await r.arrayBuffer(),{name:'AES-GCM'},false,['decrypt']);return KEY}
 self.addEventListener('install',()=>self.skipWaiting());

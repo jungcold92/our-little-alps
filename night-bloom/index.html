@@ -28,7 +28,7 @@ canvas{display:block;outline:none;touch-action:none}
 <div id="load"><img src="icon-192.png" alt=""><div id="bar"><i></i></div><div id="say">여는 중</div><form id="f" hidden><input id="pw" type="password" autocomplete="current-password" aria-label="암호"><button>들어가기</button></form></div>
 <div id="turn"><b></b>폰을 옆으로 돌려 주세요</div>
 <script>
-const $=i=>document.getElementById(i),say=t=>$('say').textContent=t,bar=document.querySelector('#bar i');
+const $=i=>document.getElementById(i),say=t=>{const e=$('say');if(e)e.textContent=t},bar=document.querySelector('#bar i');
 const hex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
 const q=new URLSearchParams(location.search), args=q.has('touch')||q.has('go')?['--','--touch'].concat(q.has('go')?['--go='+q.get('go')]:[]):[];
 let L;
@@ -44,9 +44,9 @@ async function worker(){const r=await navigator.serviceWorker.register('sw.js',{
 const stop=e=>{console.error(e);say('불러오다 멈췄어요. 앱을 껐다가 다시 켜 주세요.\n'+(e&&e.message||e))};
 async function play(){
  document.body.classList.add('on');$('f').hidden=true;say('불러오는 중');
- await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=4cdf750c9d';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
+ await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=081d725ee1';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
  if(Engine.getMissingFeatures({threads:false}).length){say('이 브라우저에서는 열 수 없어요.\n폰의 사파리나 크롬으로 열어 주세요.');return}
- const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=4cdf750c9d',fileSizes:{"index.pck?v=4cdf750c9d": 6645800, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
+ const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=081d725ee1',fileSizes:{"index.pck?v=081d725ee1": 25799436, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
  await engine.startGame({onProgress:(c,t)=>{if(t>0){bar.style.width=Math.min(100,c/t*100)+'%';if(c>=t)say('땅을 고르고 꽃을 심는 중')}}});
  $('load').remove()}
 (async()=>{
