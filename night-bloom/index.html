@@ -46,10 +46,12 @@ async function worker(){const r=await navigator.serviceWorker.register('sw.js',{
 const stop=e=>{console.error(e);say('불러오다 멈췄어요. 앱을 껐다가 다시 켜 주세요.\n'+(e&&e.message||e))};
 async function play(){
  document.body.classList.add('on');$('f').hidden=true;say('불러오는 중');
- await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=7130af225c';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
+ await new Promise((f,n)=>{const s=document.createElement('script');s.src='index.js?v=95bcc7ee72';s.onload=f;s.onerror=()=>n(Error('게임 파일을 못 받았어요'));document.head.append(s)});
  if(Engine.getMissingFeatures({threads:false}).length){say('이 브라우저에서는 열 수 없어요.\n폰의 사파리나 크롬으로 열어 주세요.');return}
- const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=7130af225c',fileSizes:{"index.pck?v=7130af225c": 12827952, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
+ const drawn=new Promise(f=>{window.hgready=f});
+ const engine=new Engine({args,canvasResizePolicy:2,executable:'index',mainPack:'index.pck?v=95bcc7ee72',fileSizes:{"index.pck?v=95bcc7ee72": 12838192, "index.wasm": 32012415},focusCanvas:true,experimentalVK:false,gdextensionLibs:[],ensureCrossOriginIsolationHeaders:false,serviceWorker:''});
  await engine.startGame({onProgress:(c,t)=>{if(t>0){bar.style.width=Math.min(100,c/t*100)+'%';if(c>=t)say('땅을 고르고 꽃을 심는 중')}}});
+ await Promise.race([drawn,new Promise(f=>setTimeout(f,20000))]);
  $('load').remove()}
 (async()=>{
  if(!navigator.serviceWorker||!window.crypto||!crypto.subtle||!window.caches||!window.DecompressionStream){say('이 창에서는 열 수 없어요.\n폰의 사파리나 크롬으로 열어 주세요.');return}
